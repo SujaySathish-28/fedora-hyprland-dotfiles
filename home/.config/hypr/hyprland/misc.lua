@@ -21,6 +21,9 @@ hl.config({
     },
 
     debug = {
+        -- Variable refresh rate: idle frames cost less on battery
+        -- (moved out of misc: in Hyprland 0.57)
+        vfr            = true,
         error_position = 1
     }
 })

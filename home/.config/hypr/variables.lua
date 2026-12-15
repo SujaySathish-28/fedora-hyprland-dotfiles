@@ -14,46 +14,49 @@ return {
 
     -- Touchpad
     touchpadDisableTyping      = true,
+    -- true  = natural/inverted scrolling (content follows your fingers, macOS-style)
+    -- false = traditional scrolling (wheel-style)
+    touchpadNaturalScroll      = false,
     touchpadScrollFactor       = 0.3,
     gestureFingers             = 3,
     workspaceSwipeFingers      = 4,
     gestureFingersMore         = 4,
 
-    -- Blur
-    blurEnabled                = true,
+    -- Blur - disabled to save GPU/RAM (biggest compositor win on AMD iGPU)
+    blurEnabled                = false,
     blurSpecialWs              = false,
-    blurPopups                 = true,
-    blurInputMethods           = true,
-    blurSize                   = 8,
-    blurPasses                 = 2,
+    blurPopups                 = false,
+    blurInputMethods           = false,
+    blurSize                   = 0,
+    blurPasses                 = 0,
     blurXray                   = false,
 
-    -- Shadow
-    shadowEnabled              = true,
-    shadowRange                = 15,
-    shadowRenderPower          = 4,
-    shadowColour               = "rgba(" .. scheme.inversePrimary .. "10)",
+    -- Shadow - disabled to save GPU/RAM
+    shadowEnabled              = false,
+    shadowRange                = 0,
+    shadowRenderPower          = 1, -- Hyprland requires 1-4; shadows are off so it's unused
+    shadowColour               = "rgba(000,000,000,0)",
 
-    -- Gaps
-    workspaceGaps              = 20,
-    windowGapsIn               = 5,
-    windowGapsOut              = 10,
-    singleWindowGapsOut        = 20,
+    -- Gaps - slightly tighter, less redraw area
+    workspaceGaps              = 10,
+    windowGapsIn               = 2,
+    windowGapsOut              = 5,
+    singleWindowGapsOut        = 10,
 
-    -- Window styling
-    windowOpacity              = 0.95,
-    windowRounding             = 15,
-    windowRoundingPower        = 2,
-    windowBorderSize           = 1,
-    activeWindowBorderColour   = "rgba(" .. scheme.primary .. "e6)",
-    inactiveWindowBorderColour = "rgba(" .. scheme.onSurfaceVariant .. "11)",
+    -- Window styling - fully opaque avoids extra blending on the iGPU
+    windowOpacity              = 1.0,
+    windowRounding             = 8,
+    windowRoundingPower        = 1,
+    windowBorderSize           = 0,
+    activeWindowBorderColour   = "rgba(" .. scheme.primary .. "cc)",
+    inactiveWindowBorderColour = "rgba(" .. scheme.onSurfaceVariant .. "08)",
 
     -- Misc
     volumeStep                 = 10,
     volumeMax                  = 100,
     cursorTheme                = "sweet-cursors",
     cursorSize                 = 24,
-    sleepGestureCmd            = "systemctl suspend-then-hibernate",
+    sleepGestureCmd            = "systemctl suspend",
     specialWsCloseAny          = true,
 
     ------------------

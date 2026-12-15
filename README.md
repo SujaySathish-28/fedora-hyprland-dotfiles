@@ -2,6 +2,11 @@
 
 My Fedora 45 + Hyprland + [Caelestia](https://github.com/caelestia-dots/shell) setup for a hybrid **Intel + NVIDIA RTX 4050** laptop (HP, 15.6" 1080p 144 Hz, LUKS + btrfs). The repo includes the configs and an install script that rebuilds the whole machine from a fresh Fedora install.
 
+> **This checkout is adapted for an HP Victus 15-fb0xxx (AMD Ryzen 5 5600H + RTX 3050 Mobile).**
+> The desktop stays on the AMD iGPU, uses AMD VA-API/RADV, switches the panel to 60 Hz on battery (144 Hz on AC),
+> suspends on lid close on battery, and applies the RAM/animation/power tuning below. `./install.sh` installs the
+> desktop + tuning (no proprietary NVIDIA driver, dev tools or chat apps); `./install.sh nvidia` adds the RTX driver.
+
 ```bash
 git clone https://github.com/mithun50/fedora-hyprland-dotfiles.git
 cd fedora-hyprland-dotfiles

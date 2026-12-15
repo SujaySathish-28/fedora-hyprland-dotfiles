@@ -6,36 +6,36 @@
     },
     "general": {
         "idle": {
-            "inhibitWhenAudio": true,
+            "inhibitWhenAudio": false,
             "lockBeforeSleep": true,
             "timeouts": [
                 {
                     "enabled": true,
                     "idleAction": "lock",
                     "inhibitWhenAudio": false,
-                    "inhibitWhenCharging": false,
+                    "inhibitWhenCharging": true,
                     "respectInhibitors": true,
-                    "timeout": 300
+                    "timeout": 600
                 },
                 {
                     "enabled": true,
                     "idleAction": "dpms off",
                     "inhibitWhenAudio": false,
-                    "inhibitWhenCharging": false,
+                    "inhibitWhenCharging": true,
                     "respectInhibitors": true,
                     "returnAction": "dpms on",
-                    "timeout": 330
+                    "timeout": 600
                 },
                 {
-                    "enabled": false,
+                    "enabled": true,
                     "idleAction": [
                         "systemctl",
                         "suspend"
                     ],
-                    "inhibitWhenAudio": false,
+                    "inhibitWhenAudio": true,
                     "inhibitWhenCharging": true,
                     "respectInhibitors": true,
-                    "timeout": 900
+                    "timeout": 1800
                 }
             ]
         }

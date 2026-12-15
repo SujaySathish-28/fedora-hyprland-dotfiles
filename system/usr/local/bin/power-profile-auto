@@ -1,15 +1,40 @@
 #!/bin/sh
-# Charger connected -> performance, on battery -> balanced.
-# Sets the profile through power-profiles D-Bus (tuned-ppd) so Caelestia's toggle stays in sync.
+# Charger connected -> performance; on battery -> power-saver.
+# Also sets the battery-friendly ACPI platform profile and EPP (when supported).
+# Uses the power-profiles D-Bus API (tuned-ppd) so Caelestia's toggle stays in sync.
 online=0
 for ps in /sys/class/power_supply/*; do
   [ "$(cat "$ps/type" 2>/dev/null)" = "Mains" ] && [ "$(cat "$ps/online" 2>/dev/null)" = "1" ] && online=1
 done
-[ "$online" = "1" ] && profile=performance || profile=balanced
+
+if [ "$online" = "1" ]; then
+  profile=performance
+  epp=balance_performance
+  platform=balanced
+else
+  profile=power-saver
+  epp=power
+  platform=quiet
+fi
+
 # tuned-ppd may still be starting at boot
 for i in 1 2 3 4 5 6 7 8 9 10; do
   busctl set-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles \
     org.freedesktop.UPower.PowerProfiles ActiveProfile s "$profile" 2>/dev/null && break
   sleep 1
 done
-logger -t power-profile-auto "AC=$online -> $profile"
+
+# Give tuned-ppd a moment to apply its profile before we set the ACPI/EPP knobs
+sleep 1
+
+# ACPI platform profile (HP Victus: cool quiet balanced performance)
+if [ -w /sys/firmware/acpi/platform_profile ]; then
+  printf '%s\n' "$platform" > /sys/firmware/acpi/platform_profile 2>/dev/null || true
+fi
+
+# amd-pstate EPP (some BIOS/firmware only expose "performance"; failures are harmless)
+for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+  [ -w "$f" ] && printf '%s\n' "$epp" > "$f" 2>/dev/null || true
+done
+
+logger -t power-profile-auto "AC=$online -> $profile (epp=$epp, platform=$platform)"

@@ -9,7 +9,7 @@ hl.config({
         focus_on_close     = 1,
 
         touchpad           = {
-            natural_scroll       = true,
+            natural_scroll       = vars.touchpadNaturalScroll,
             disable_while_typing = vars.touchpadDisableTyping,
             scroll_factor        = vars.touchpadScrollFactor,
         },

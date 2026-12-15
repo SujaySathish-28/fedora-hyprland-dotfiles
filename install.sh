@@ -3,17 +3,18 @@
 # Target: Fedora 45, Intel iGPU + NVIDIA RTX (hybrid laptop), LUKS + btrfs.
 #
 # Usage:
-#   ./install.sh            # everything, in order
+#   ./install.sh            # default desktop setup (repos packages fonts caelestia system home wallpapers)
 #   ./install.sh <step>...  # run only some steps, e.g. ./install.sh system home
 #
-# Steps: repos packages nvidia fonts caelestia system home dev apps wallpapers git
+# Default steps: repos packages fonts caelestia system home wallpapers
+# Optional steps: nvidia dev apps git (run explicitly, e.g. ./install.sh nvidia)
 #
 # Safe to re-run: every step is idempotent. Run as your normal user (it uses sudo).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FEDORA="$(rpm -E %fedora)"
-ALL_STEPS=(repos packages nvidia fonts caelestia system home dev apps wallpapers git)
+ALL_STEPS=(repos packages fonts caelestia system home wallpapers)
 
 log()  { printf '\n\033[1;36m==> %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m!! %s\033[0m\n' "$*"; }
@@ -27,16 +28,13 @@ step_repos() {
   log "dnf: parallel downloads"
   grep -q '^max_parallel_downloads' /etc/dnf/dnf.conf || echo 'max_parallel_downloads=10' | sudo tee -a /etc/dnf/dnf.conf >/dev/null
 
-  log "Repos: RPM Fusion, COPRs, VS Code, Docker"
+  log "Repos: RPM Fusion + COPRs (Hyprland, Quickshell, Starship)"
   sudo dnf install -y \
     "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-${FEDORA}.noarch.rpm" \
     "https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-${FEDORA}.noarch.rpm" || true
   sudo dnf copr enable -y errornointernet/quickshell   # quickshell-git (Caelestia needs the git build)
   sudo dnf copr enable -y lionheartp/Hyprland          # hyprland, hyprpolkitagent, hyprmod, guiutils
   sudo dnf copr enable -y atim/starship                # starship prompt
-  sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc
-  sudo install -Dm644 "$REPO/system/etc/yum.repos.d/vscode.repo" /etc/yum.repos.d/vscode.repo
-  sudo dnf config-manager addrepo --overwrite --from-repofile=https://download.docker.com/linux/fedora/docker-ce.repo
 
   log "Full system upgrade (a half-applied upgrade breaks dracut/zstd)"
   sudo dnf upgrade -y --refresh
@@ -49,7 +47,7 @@ PKGS_DESKTOP=(
   kitty foot fuzzel dolphin firefox pavucontrol qt6ct gnome-keyring
   grim slurp swappy wl-clipboard cliphist gpu-screen-recorder gammastep trash-cli
   ddcutil brightnessctl lm_sensors NetworkManager libnotify glib2
-  plasma-workspace-wallpapers discord flatpak
+  plasma-workspace-wallpapers flatpak
 )
 PKGS_CAELESTIA_BUILD=(
   quickshell-git cmake ninja-build meson gcc-c++ git
@@ -63,8 +61,8 @@ PKGS_SYSTEM=(
   hostapd dnsmasq qrencode iw python3-gobject gtk4 libadwaita
   papirus-icon-theme adw-gtk3-theme ImageMagick gnome-backgrounds
   f40-backgrounds-base f41-backgrounds-base f42-backgrounds-base f43-backgrounds-base f44-backgrounds-base f45-backgrounds-base
-  tuned tuned-ppd thermald
-  ffmpeg libva-nvidia-driver intel-media-driver libva-utils vulkan-tools mesa-demos
+  tuned tuned-ppd
+  ffmpeg mesa-va-drivers-freeworld mesa-vulkan-drivers libva-utils vulkan-tools mesa-demos
 )
 PKGS_SHELL=(
   fish starship eza zoxide direnv fzf lazygit bat ripgrep fd-find tldr duf ncdu btop fastfetch
@@ -79,11 +77,10 @@ step_packages() {
   log "Packages"
   # --allowerasing: RPM Fusion ffmpeg replaces Fedora's ffmpeg-free
   sudo dnf install -y --allowerasing \
-    "${PKGS_DESKTOP[@]}" "${PKGS_CAELESTIA_BUILD[@]}" "${PKGS_SYSTEM[@]}" "${PKGS_SHELL[@]}" "${PKGS_DEV[@]}"
+    "${PKGS_DESKTOP[@]}" "${PKGS_CAELESTIA_BUILD[@]}" "${PKGS_SYSTEM[@]}" "${PKGS_SHELL[@]}"
 
-  log "Flathub + Flatpak apps (WhatsApp via ZapZap)"
+  log "Flathub remote"
   sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-  sudo flatpak install -y --noninteractive flathub com.rtosta.zapzap
 }
 
 # ---------------------------------------------------------------------------
@@ -160,8 +157,9 @@ step_system() {
   sudo nmcli general reload 2>/dev/null || true
 
   log "Services: enable performance/power, disable unneeded"
-  sudo systemctl enable --now tuned tuned-ppd thermald fstrim.timer
-  sudo systemctl enable power-profile-auto.service
+  sudo systemctl enable --now tuned tuned-ppd fstrim.timer
+  sudo systemctl disable --now thermald.service 2>/dev/null || true
+  sudo systemctl enable --now power-profile-auto.service
   sudo systemctl enable --now sharing-firewall.service
   sudo systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
   for s in abrtd abrt-journal-core abrt-oops abrt-xorg ModemManager stratisd rsyslog gssproxy; do
@@ -173,8 +171,8 @@ step_system() {
     sudo systemctl enable "$s.socket" 2>/dev/null || true
   done
   sudo systemctl disable --now docker.service containerd.service 2>/dev/null || true
-  sudo systemctl enable --now docker.socket
-  sudo usermod -aG docker "$USER"
+  sudo systemctl enable --now docker.socket 2>/dev/null || true
+  getent group docker >/dev/null 2>&1 && sudo usermod -aG docker "$USER" || true
 }
 
 # ---------------------------------------------------------------------------

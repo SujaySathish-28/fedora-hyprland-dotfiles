@@ -25,6 +25,9 @@ hl.on("hyprland.start", function()
     -- Forward bluetooth media commands to MPRIS
     hl.exec_cmd("mpris-proxy")
 
+    -- Battery-aware panel refresh: 60 Hz on battery, 144 Hz on AC
+    hl.exec_cmd("battery-display")
+
     -- Start shell
     hl.exec_cmd("caelestia shell -d")
 end)
