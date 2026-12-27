@@ -1,0 +1,263 @@
+diff --git a/modules/bar/popouts/Bluetooth.qml b/modules/bar/popouts/Bluetooth.qml
+index 30176e53..8a23398a 100644
+--- a/modules/bar/popouts/Bluetooth.qml
++++ b/modules/bar/popouts/Bluetooth.qml
+@@ -61,20 +61,31 @@ ColumnLayout {
+         font: Tokens.font.body.small
+     }
+ 
+-    Repeater {
++    ListView {
++        id: deviceList
++
++        Layout.fillWidth: true
++        Layout.rightMargin: Tokens.padding.extraSmall
++        implicitHeight: Math.min(contentHeight, 320)
++        clip: true
++        spacing: Tokens.spacing.small
++        boundsBehavior: Flickable.StopAtBounds
+         model: ScriptModel {
+             // Connected/paired devices first, then devices that report their own name, and unnamed ones last
+-            values: [...Bluetooth.devices.values].sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (!a.deviceName - !b.deviceName) || a.name.localeCompare(b.name)).slice(0, 5)
++            values: [...Bluetooth.devices.values].sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (!a.deviceName - !b.deviceName) || a.name.localeCompare(b.name))
+         }
+ 
+-        RowLayout {
++        StyledScrollBar.vertical: StyledScrollBar {
++            flickable: deviceList
++        }
++
++        delegate: RowLayout {
+             id: device
+ 
+             required property BluetoothDevice modelData
+             readonly property bool loading: modelData.state === BluetoothDeviceState.Connecting || modelData.state === BluetoothDeviceState.Disconnecting
+ 
+-            Layout.fillWidth: true
+-            Layout.rightMargin: Tokens.padding.extraSmall
++            width: deviceList.width - Tokens.padding.extraSmall
+             spacing: Tokens.spacing.small
+ 
+             opacity: 0
+@@ -113,42 +124,53 @@ ColumnLayout {
+                 color: device.modelData.batteryAvailable && device.modelData.battery < 0.2 ? Colours.palette.m3error : Colours.palette.m3onSurfaceVariant
+             }
+ 
+-            StyledRect {
+-                id: connectBtn
+-
+-                implicitWidth: implicitHeight
+-                implicitHeight: connectIcon.implicitHeight + Tokens.padding.extraSmall
++            // Enlarged click target; the visible connect circle/icon stays the same size
++            Item {
++                id: connectArea
+ 
+-                radius: Tokens.rounding.full
+-                color: Qt.alpha(Colours.palette.m3primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
++                implicitWidth: 40
++                implicitHeight: 40
++                Layout.alignment: Qt.AlignVCenter
+ 
+-                CircularIndicator {
+-                    anchors.fill: parent
+-                    running: device.loading
+-                }
++                StyledRect {
++                    id: connectBtn
+ 
+-                StateLayer {
+-                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+-                    disabled: device.loading
+-                    onClicked: device.modelData.connected = !device.modelData.connected
+-                }
++                    anchors.centerIn: parent
++                    implicitWidth: implicitHeight
++                    implicitHeight: connectIcon.implicitHeight + Tokens.padding.extraSmall
++                    radius: Tokens.rounding.full
++                    color: Qt.alpha(Colours.palette.m3primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
++
++                    CircularIndicator {
++                        anchors.fill: parent
++                        running: device.loading
++                    }
+ 
+-                MaterialIcon {
+-                    id: connectIcon
++                    MaterialIcon {
++                        id: connectIcon
+ 
+-                    anchors.centerIn: parent
+-                    animate: true
+-                    text: device.modelData.connected ? "link_off" : "link"
+-                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
++                        anchors.centerIn: parent
++                        animate: true
++                        text: device.modelData.connected ? "link_off" : "link"
++                        color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+ 
+-                    opacity: device.loading ? 0 : 1
++                        opacity: device.loading ? 0 : 1
+ 
+-                    Behavior on opacity {
+-                        Anim {
+-                            type: Anim.DefaultEffects
++                        Behavior on opacity {
++                            Anim {
++                                type: Anim.DefaultEffects
++                            }
+                         }
+                     }
+                 }
++
++                StateLayer {
++                    anchors.fill: parent
++                    radius: Tokens.rounding.full
++                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
++                    disabled: device.loading
++                    onClicked: device.modelData.connected = !device.modelData.connected
++                }
+             }
+ 
+             Loader {
+@@ -156,10 +178,11 @@ ColumnLayout {
+                 asynchronous: true
+                 active: device.modelData.paired
+                 sourceComponent: Item {
+-                    implicitWidth: connectBtn.implicitWidth
+-                    implicitHeight: connectBtn.implicitHeight
++                    implicitWidth: connectArea.implicitWidth
++                    implicitHeight: connectArea.implicitHeight
+ 
+                     StateLayer {
++                        anchors.fill: parent
+                         radius: Tokens.rounding.full
+                         onClicked: device.modelData.forget()
+                     }
+diff --git a/modules/bar/popouts/Network.qml b/modules/bar/popouts/Network.qml
+index e6fd5769..524a6bd2 100644
+--- a/modules/bar/popouts/Network.qml
++++ b/modules/bar/popouts/Network.qml
+@@ -51,27 +51,36 @@ ColumnLayout {
+         font: Tokens.font.body.small
+     }
+ 
+-    Repeater {
++    ListView {
++        id: networkList
++
+         visible: root.view === "wireless"
++        Layout.fillWidth: true
++        Layout.rightMargin: Tokens.padding.extraSmall
++        implicitHeight: visible ? Math.min(contentHeight, 320) : 0
++        clip: true
++        spacing: Tokens.spacing.small
++        boundsBehavior: Flickable.StopAtBounds
+         model: ScriptModel {
+             values: [...Nmcli.networks].sort((a, b) => {
+                 if (a.active !== b.active)
+                     return b.active - a.active;
+                 return b.strength - a.strength;
+-            }).slice(0, 8)
++            })
+         }
+ 
+-        RowLayout {
++        StyledScrollBar.vertical: StyledScrollBar {
++            flickable: networkList
++        }
++
++        delegate: RowLayout {
+             id: networkItem
+ 
+             required property Nmcli.AccessPoint modelData
+             readonly property bool isConnecting: root.connectingToSsid === modelData.ssid
+             readonly property bool loading: networkItem.isConnecting
+ 
+-            visible: root.view === "wireless"
+-            Layout.preferredHeight: visible ? implicitHeight : 0
+-            Layout.fillWidth: true
+-            Layout.rightMargin: Tokens.padding.extraSmall
++            width: networkList.width - Tokens.padding.extraSmall
+             spacing: Tokens.spacing.small
+ 
+             opacity: 0
+@@ -113,19 +122,47 @@ ColumnLayout {
+                 color: networkItem.modelData.active ? Colours.palette.m3primary : Colours.palette.m3onSurface
+             }
+ 
+-            StyledRect {
+-                implicitWidth: implicitHeight
+-                implicitHeight: wirelessConnectIcon.implicitHeight + Tokens.padding.extraSmall
++            // Enlarged click target; the visible connect circle/icon stays the same size
++            Item {
++                implicitWidth: 40
++                implicitHeight: 40
++                Layout.alignment: Qt.AlignVCenter
+ 
+-                radius: Tokens.rounding.full
+-                color: Qt.alpha(Colours.palette.m3primary, networkItem.modelData.active ? 1 : 0)
++                StyledRect {
++                    id: wirelessConnectVisual
+ 
+-                CircularIndicator {
+-                    anchors.fill: parent
+-                    running: networkItem.loading
++                    anchors.centerIn: parent
++                    implicitWidth: implicitHeight
++                    implicitHeight: wirelessConnectIcon.implicitHeight + Tokens.padding.extraSmall
++                    radius: Tokens.rounding.full
++                    color: Qt.alpha(Colours.palette.m3primary, networkItem.modelData.active ? 1 : 0)
++
++                    CircularIndicator {
++                        anchors.fill: parent
++                        running: networkItem.loading
++                    }
++
++                    MaterialIcon {
++                        id: wirelessConnectIcon
++
++                        anchors.centerIn: parent
++                        animate: true
++                        text: networkItem.modelData.active ? "link_off" : "link"
++                        color: networkItem.modelData.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
++
++                        opacity: networkItem.loading ? 0 : 1
++
++                        Behavior on opacity {
++                            Anim {
++                                type: Anim.DefaultEffects
++                            }
++                        }
++                    }
+                 }
+ 
+                 StateLayer {
++                    anchors.fill: parent
++                    radius: Tokens.rounding.full
+                     color: networkItem.modelData.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+                     disabled: networkItem.loading || !Nmcli.wifiEnabled
+ 
+@@ -146,23 +183,6 @@ ColumnLayout {
+                         }
+                     }
+                 }
+-
+-                MaterialIcon {
+-                    id: wirelessConnectIcon
+-
+-                    anchors.centerIn: parent
+-                    animate: true
+-                    text: networkItem.modelData.active ? "link_off" : "link"
+-                    color: networkItem.modelData.active ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
+-
+-                    opacity: networkItem.loading ? 0 : 1
+-
+-                    Behavior on opacity {
+-                        Anim {
+-                            type: Anim.DefaultEffects
+-                        }
+-                    }
+-                }
+             }
+         }
+     }

@@ -140,6 +140,7 @@ step_system() {
   sudo systemctl daemon-reload
   sudo sysctl -q --system
   sudo udevadm control --reload-rules
+  sudo systemd-hwdb update
   sudo systemd-tmpfiles --create /etc/tmpfiles.d/mglru-min-ttl.conf
   sudo systemctl kill -s HUP systemd-logind || true
 

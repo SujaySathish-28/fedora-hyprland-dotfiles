@@ -1,0 +1,5 @@
+# HP Victus 15-fb0xxx: silence atkbd "Unknown key" spam for shared scancode e02b.
+# Both F2/F3 brightness keys emit scancode e02b (0xab). Map it to KEY_RESERVED so
+# atkbd stops logging "Unknown key" without generating a key event.
+evdev:atkbd:dmi:*:svnHP:pnVictusbyHPGamingLaptop15-fb0xxx:*
+ KEYBOARD_KEY_ab=reserved
