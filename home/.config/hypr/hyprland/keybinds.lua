@@ -172,6 +172,9 @@ create_bind(vars.kbColorPicker, hl.dsp.exec_cmd("hyprpicker -a"))
 -- Brightness
 create_bind("XF86MonBrightnessUp", hl.dsp.global("caelestia:brightnessUp"), locked)
 create_bind("XF86MonBrightnessDown", hl.dsp.global("caelestia:brightnessDown"), locked)
+-- HP Victus: Fn+F2 / Fn+F3 emit ordinary F2 / F3
+create_bind("F2", hl.dsp.global("caelestia:brightnessDown"), locked)
+create_bind("F3", hl.dsp.global("caelestia:brightnessUp"), locked)
 
 -- Media
 create_bind({ vars.kbMediaToggle, "XF86AudioPlay", "XF86AudioPause" }, hl.dsp.global("caelestia:mediaToggle"), locked)
