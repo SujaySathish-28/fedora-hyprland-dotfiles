@@ -283,7 +283,7 @@ index e2c46613..1aa208e3 100644
 +        preventStealing: true
 +        onWheel: event => {
 +            const maxY = Math.max(0, root.contentHeight - root.height);
-+            const delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y * 5.0 : (event.angleDelta.y / 120) * 300;
++            const delta = event.pixelDelta.y !== 0 ? event.pixelDelta.y : (event.angleDelta.y / 120) * 300;
 +            root.cancelFlick();
 +            root.contentY = Math.max(0, Math.min(maxY, root.contentY - delta));
 +            event.accepted = true;
