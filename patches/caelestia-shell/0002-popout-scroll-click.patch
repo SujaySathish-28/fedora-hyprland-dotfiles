@@ -1,5 +1,5 @@
 diff --git a/modules/bar/popouts/Bluetooth.qml b/modules/bar/popouts/Bluetooth.qml
-index 30176e53..8a23398a 100644
+index 30176e53..ccf158e0 100644
 --- a/modules/bar/popouts/Bluetooth.qml
 +++ b/modules/bar/popouts/Bluetooth.qml
 @@ -61,20 +61,31 @@ ColumnLayout {
@@ -11,7 +11,6 @@ index 30176e53..8a23398a 100644
 +        id: deviceList
 +
 +        Layout.fillWidth: true
-+        Layout.rightMargin: Tokens.padding.extraSmall
 +        implicitHeight: Math.min(contentHeight, 320)
 +        clip: true
 +        spacing: Tokens.spacing.small
@@ -20,13 +19,13 @@ index 30176e53..8a23398a 100644
              // Connected/paired devices first, then devices that report their own name, and unnamed ones last
 -            values: [...Bluetooth.devices.values].sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (!a.deviceName - !b.deviceName) || a.name.localeCompare(b.name)).slice(0, 5)
 +            values: [...Bluetooth.devices.values].sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || (!a.deviceName - !b.deviceName) || a.name.localeCompare(b.name))
++        }
++
++        StyledScrollBar.vertical: StyledScrollBar {
++            flickable: deviceList
          }
  
 -        RowLayout {
-+        StyledScrollBar.vertical: StyledScrollBar {
-+            flickable: deviceList
-+        }
-+
 +        delegate: RowLayout {
              id: device
  
@@ -35,6 +34,7 @@ index 30176e53..8a23398a 100644
  
 -            Layout.fillWidth: true
 -            Layout.rightMargin: Tokens.padding.extraSmall
++            // Leaves room for the scrollbar
 +            width: deviceList.width - Tokens.padding.extraSmall
              spacing: Tokens.spacing.small
  
@@ -45,26 +45,26 @@ index 30176e53..8a23398a 100644
  
 -            StyledRect {
 -                id: connectBtn
--
--                implicitWidth: implicitHeight
--                implicitHeight: connectIcon.implicitHeight + Tokens.padding.extraSmall
 +            // Enlarged click target; the visible connect circle/icon stays the same size
 +            Item {
 +                id: connectArea
  
--                radius: Tokens.rounding.full
--                color: Qt.alpha(Colours.palette.m3primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
+-                implicitWidth: implicitHeight
+-                implicitHeight: connectIcon.implicitHeight + Tokens.padding.extraSmall
 +                implicitWidth: 40
 +                implicitHeight: 40
 +                Layout.alignment: Qt.AlignVCenter
+ 
+-                radius: Tokens.rounding.full
+-                color: Qt.alpha(Colours.palette.m3primary, device.modelData.state === BluetoothDeviceState.Connected ? 1 : 0)
++                StyledRect {
++                    id: connectBtn
  
 -                CircularIndicator {
 -                    anchors.fill: parent
 -                    running: device.loading
 -                }
-+                StyledRect {
-+                    id: connectBtn
- 
+-
 -                StateLayer {
 -                    color: device.modelData.state === BluetoothDeviceState.Connected ? Colours.palette.m3onPrimary : Colours.palette.m3onSurface
 -                    disabled: device.loading
@@ -134,7 +134,7 @@ index 30176e53..8a23398a 100644
                          onClicked: device.modelData.forget()
                      }
 diff --git a/modules/bar/popouts/Network.qml b/modules/bar/popouts/Network.qml
-index e6fd5769..524a6bd2 100644
+index e6fd5769..89783c28 100644
 --- a/modules/bar/popouts/Network.qml
 +++ b/modules/bar/popouts/Network.qml
 @@ -51,27 +51,36 @@ ColumnLayout {
@@ -147,7 +147,6 @@ index e6fd5769..524a6bd2 100644
 +
          visible: root.view === "wireless"
 +        Layout.fillWidth: true
-+        Layout.rightMargin: Tokens.padding.extraSmall
 +        implicitHeight: visible ? Math.min(contentHeight, 320) : 0
 +        clip: true
 +        spacing: Tokens.spacing.small
@@ -177,6 +176,7 @@ index e6fd5769..524a6bd2 100644
 -            Layout.preferredHeight: visible ? implicitHeight : 0
 -            Layout.fillWidth: true
 -            Layout.rightMargin: Tokens.padding.extraSmall
++            // Leaves room for the scrollbar
 +            width: networkList.width - Tokens.padding.extraSmall
              spacing: Tokens.spacing.small
  
